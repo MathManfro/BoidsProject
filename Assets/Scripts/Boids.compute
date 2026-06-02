@@ -1,0 +1,81 @@
+#pragma kernel CSMain
+
+struct BoidData
+{
+    float3 position;
+    float pad1;
+    float3 velocity;
+    float pad2;
+};
+
+RWStructuredBuffer<BoidData> boidsBuffer;
+
+uint numBoids;
+float perceptionRadius;
+float separationWeight;
+float alignmentWeight;
+float cohesionWeight;
+float maxSpeed;
+float areaSize;
+float deltaTime;
+
+[numthreads(256, 1, 1)]
+void CSMain(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= numBoids)
+        return;
+
+    float3 myPos = boidsBuffer[id.x].position;
+    float3 myVel = boidsBuffer[id.x].velocity;
+
+    float3 separation = float3(0, 0, 0);
+    float3 alignment = float3(0, 0, 0);
+    float3 cohesion = float3(0, 0, 0);
+    int neighborCount = 0;
+
+    for (uint i = 0; i < numBoids; i++)
+    {
+        if (i == id.x)
+            continue;
+
+        float3 otherPos = boidsBuffer[i].position;
+        float3 offset = otherPos - myPos;
+        float sqrDst = dot(offset, offset);
+
+        if (sqrDst < perceptionRadius * perceptionRadius && sqrDst > 0)
+        {
+            separation -= offset / sqrDst;
+            alignment += boidsBuffer[i].velocity;
+            cohesion += otherPos;
+            neighborCount++;
+        }
+    }
+
+    if (neighborCount > 0)
+    {
+        alignment /= (float) neighborCount;
+        cohesion = (cohesion / (float) neighborCount) - myPos;
+    }
+
+    float3 force = (separation * separationWeight) +
+                   (alignment * alignmentWeight) +
+                   (cohesion * cohesionWeight);
+
+    myVel += force * deltaTime;
+
+    float speed = length(myVel);
+    if (speed > maxSpeed)
+    {
+        myVel = (myVel / speed) * maxSpeed;
+    }
+
+    if (length(myPos) > areaSize)
+    {
+        myVel += -normalize(myPos) * maxSpeed * deltaTime;
+    }
+
+    myPos += myVel * deltaTime;
+
+    boidsBuffer[id.x].position = myPos;
+    boidsBuffer[id.x].velocity = myVel;
+}

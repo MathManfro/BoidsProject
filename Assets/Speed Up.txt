@@ -1,0 +1,16 @@
+CPU
+
+1000 - 18,798
+2000 - 68,443
+3000 - 154,529
+
+GPU
+
+1000 - 3,588
+2000 - 5,342
+3000 - 6,755
+
+Número de Agentes	Tempo CPU (Serial)	Tempo GPU (Paralelo)	Speedup Obtido
+1000			18,798 ms		3,588 ms		5,24x
+2000			68,443 ms		5,342 ms		12,81x
+3000			154,529 ms		6,755 ms		22,88x
